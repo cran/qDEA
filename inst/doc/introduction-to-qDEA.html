@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Joe Atwood" />
+
+<meta name="date" content="2026-04-07" />
+
+<title>Introduction to qDEA: Quantile Data Envelopment Analysis</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Introduction to qDEA: Quantile Data
+Envelopment Analysis</h1>
+<h4 class="author">Joe Atwood</h4>
+<h4 class="date">2026-04-07</h4>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>The <strong>qDEA</strong> package implements quantile Data
+Envelopment Analysis (qDEA), an extension of traditional DEA that allows
+for a pre-specified proportion of observations to lie outside the
+production frontier. This approach provides robust efficiency estimation
+in the presence of outliers or measurement error.</p>
+<div id="key-features" class="section level3">
+<h3>Key Features</h3>
+<ul>
+<li>Standard DEA and quantile DEA estimation</li>
+<li>Multiple model orientations (input, output, graph, hyperbolic,
+directional distance)</li>
+<li>Returns to scale specifications (CRS, VRS, DRS, IRS)</li>
+<li>Bootstrap-based bias correction</li>
+<li>Iterative qDEA with automatic convergence testing</li>
+<li>Peer identification and projection calculations</li>
+</ul>
+</div>
+<div id="methodology" class="section level3">
+<h3>Methodology</h3>
+<p>Traditional DEA assumes all observations should be on or below the
+production frontier. In contrast, qDEA allows a proportion α (alpha) of
+observations to lie outside the frontier, making the method more robust
+to outliers while maintaining computational efficiency through linear
+programming.</p>
+<p>The qDEA method is based on:</p>
+<ul>
+<li>Atwood, J., and S. Shaik. (2020). “Theory and Statistical Properties
+of Quantile Data Envelopment Analysis.” <em>European Journal of
+Operational Research</em>, 286:649-661.</li>
+<li>Atwood, J., and S. Shaik. (2018). “Quantile DEA: Estimating
+qDEA-alpha Efficiency Estimates with Conventional Linear Programming.”
+In <em>Productivity and Inequality</em>. Springer Press.</li>
+</ul>
+</div>
+</div>
+<div id="installation" class="section level2">
+<h2>Installation</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Install from CRAN</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;qDEA&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># Load the package</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">library</span>(qDEA)</span></code></pre></div>
+</div>
+<div id="basic-usage-one-input-one-output" class="section level2">
+<h2>Basic Usage: One Input, One Output</h2>
+<p>We’ll start with the simplest case using the CST11 dataset from
+Cooper, Seiford, and Tone (2006).</p>
+<div id="standard-dea" class="section level3">
+<h3>Standard DEA</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Load example data</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">data</span>(CST11)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">head</span>(CST11)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt;   STORE EMPLOYEES SALES SALES_EJOR SALES_EJOR_APDX</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; 1     A         2     1          1               1</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; 2     B         3     3          4               5</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; 3     C         3     2          2               2</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; 4     D         4     3          3               3</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; 5     E         5     4          4               4</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; 6     F         5     2          2               2</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co"># Prepare input and output matrices</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST11<span class="sc">$</span>EMPLOYEES)</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST11<span class="sc">$</span>SALES_EJOR)</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co"># Run output-oriented DEA with constant returns to scale</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>result_dea <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, </span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>                   <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>, </span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>                   <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>                   <span class="at">qout =</span> <span class="dv">0</span>)  <span class="co"># Standard DEA (no outliers allowed)</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 8&quot;</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 8 of 8&quot;</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co"># View efficiency scores</span></span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a>result_dea<span class="sc">$</span>effvals</span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; [1] 2.666667 1.000000 2.000000 1.777778 1.666667 3.333333 2.666667 2.133333</span></span></code></pre></div>
+<p>Efficiency scores range from 0 to 1, where 1 indicates the unit is on
+the efficient frontier.</p>
+</div>
+<div id="quantile-dea" class="section level3">
+<h3>Quantile DEA</h3>
+<p>Now let’s allow one observation (12.5% of 8 observations) to be
+outside the frontier:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Run qDEA allowing one outlier</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>qout <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">/</span><span class="fu">nrow</span>(X)  <span class="co"># Proportion = 1/8 = 0.125</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>result_qdea <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, </span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>                    <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>, </span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>                    <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>                    <span class="at">qout =</span> qout)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 8&quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 8 of 8&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co"># Compare DEA and qDEA efficiency scores</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>  <span class="at">Store =</span> CST11<span class="sc">$</span>STORE,</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>  <span class="at">DEA =</span> <span class="fu">round</span>(result_dea<span class="sc">$</span>effvals, <span class="dv">3</span>),</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>  <span class="at">qDEA =</span> <span class="fu">round</span>(result_qdea<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>  <span class="at">Difference =</span> <span class="fu">round</span>(result_qdea<span class="sc">$</span>effvalsq <span class="sc">-</span> result_dea<span class="sc">$</span>effvals, <span class="dv">3</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>)</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="fu">print</span>(comparison)</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt;   Store   DEA  qDEA Difference</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; 1     A 2.667 1.600     -1.067</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; 2     B 1.000 0.600     -0.400</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; 3     C 2.000 1.200     -0.800</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; 4     D 1.778 1.067     -0.711</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; 5     E 1.667 1.000     -0.667</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; 6     F 3.333 2.000     -1.333</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; 7     G 2.667 1.600     -1.067</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; 8     H 2.133 1.280     -0.853</span></span></code></pre></div>
+<p>Notice how qDEA scores can exceed 1.0, as some units are now allowed
+to be “super-efficient” relative to the tighter frontier.</p>
+</div>
+</div>
+<div id="multiple-inputs-two-inputs-one-output" class="section level2">
+<h2>Multiple Inputs: Two Inputs, One Output</h2>
+<p>Let’s examine a more complex example with multiple inputs:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Load two-input, one-output data</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">data</span>(CST21)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">head</span>(CST21)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;   STORE EMPLOYEES FLOOR_AREA SALES</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; 1     A         4          3     1</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 2     B         7          3     1</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 3     C         8          1     1</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 4     D         4          2     1</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 5     E         2          4     1</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 6     F         5          2     1</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co"># Prepare matrices</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST21[, <span class="fu">c</span>(<span class="st">&quot;EMPLOYEES&quot;</span>, <span class="st">&quot;FLOOR_AREA&quot;</span>)])</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST21<span class="sc">$</span>SALES)</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co"># Input-oriented DEA with VRS</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>result_vrs <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>                   <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>                   <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>                   <span class="at">qout =</span> <span class="dv">1</span><span class="sc">/</span><span class="fu">nrow</span>(X))</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 9&quot;</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 9 of 9&quot;</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co"># Display results</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a>  <span class="at">Store =</span> CST21<span class="sc">$</span>STORE,</span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a>  <span class="at">Employees =</span> CST21<span class="sc">$</span>EMPLOYEES,</span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a>  <span class="at">Floor_Area =</span> CST21<span class="sc">$</span>FLOOR_AREA,</span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a>  <span class="at">Sales =</span> CST21<span class="sc">$</span>SALES,</span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a>  <span class="at">Efficiency =</span> <span class="fu">round</span>(result_vrs<span class="sc">$</span>effvalsq, <span class="dv">3</span>)</span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a>)</span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt;   Store Employees Floor_Area Sales Efficiency</span></span>
+<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a><span class="co">#&gt; 1     A       4.0        3.0     1      0.941</span></span>
+<span id="cb4-34"><a href="#cb4-34" tabindex="-1"></a><span class="co">#&gt; 2     B       7.0        3.0     1      0.696</span></span>
+<span id="cb4-35"><a href="#cb4-35" tabindex="-1"></a><span class="co">#&gt; 3     C       8.0        1.0     1      2.000</span></span>
+<span id="cb4-36"><a href="#cb4-36" tabindex="-1"></a><span class="co">#&gt; 4     D       4.0        2.0     1      1.143</span></span>
+<span id="cb4-37"><a href="#cb4-37" tabindex="-1"></a><span class="co">#&gt; 5     E       2.0        4.0     1      2.000</span></span>
+<span id="cb4-38"><a href="#cb4-38" tabindex="-1"></a><span class="co">#&gt; 6     F       5.0        2.0     1      1.000</span></span>
+<span id="cb4-39"><a href="#cb4-39" tabindex="-1"></a><span class="co">#&gt; 7     G       6.0        4.0     1      0.667</span></span>
+<span id="cb4-40"><a href="#cb4-40" tabindex="-1"></a><span class="co">#&gt; 8     H       5.5        2.5     1      0.865</span></span>
+<span id="cb4-41"><a href="#cb4-41" tabindex="-1"></a><span class="co">#&gt; 9     I       6.0        2.5     1      0.821</span></span></code></pre></div>
+</div>
+<div id="multiple-outputs-one-input-two-outputs" class="section level2">
+<h2>Multiple Outputs: One Input, Two Outputs</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Load one-input, two-output data</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">data</span>(CST12)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">head</span>(CST12)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;   STORE EMPLOYEES CUSTOMERS SALES</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; 1     A         1         1     5</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; 2     B         1         2     7</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; 3     C         1         3     4</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 4     D         1         4     3</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; 5     E         1         4     6</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; 6     F         1         5     5</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co"># Prepare matrices</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST12<span class="sc">$</span>EMPLOYEES)</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST12[, <span class="fu">c</span>(<span class="st">&quot;CUSTOMERS&quot;</span>, <span class="st">&quot;SALES&quot;</span>)])</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co"># Output-oriented qDEA</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>result_outputs <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>                       <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>,</span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>                       <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>,</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>                       <span class="at">qout =</span> <span class="fl">0.15</span>)  <span class="co"># Allow 15% outliers</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 7&quot;</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 7 of 7&quot;</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co"># Results</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>  <span class="at">Store =</span> CST12<span class="sc">$</span>STORE,</span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>  <span class="at">Employees =</span> CST12<span class="sc">$</span>EMPLOYEES,</span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>  <span class="at">Customers =</span> CST12<span class="sc">$</span>CUSTOMERS,</span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>  <span class="at">Sales =</span> CST12<span class="sc">$</span>SALES,</span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>  <span class="at">DEA_Eff =</span> <span class="fu">round</span>(result_outputs<span class="sc">$</span>effvals, <span class="dv">3</span>),</span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>  <span class="at">qDEA_Eff =</span> <span class="fu">round</span>(result_outputs<span class="sc">$</span>effvalsq, <span class="dv">3</span>)</span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>)</span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="co">#&gt;   Store Employees Customers Sales DEA_Eff qDEA_Eff</span></span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt; 1     A         1         1     5   1.400    1.200</span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt; 2     B         1         2     7   1.000    0.857</span></span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a><span class="co">#&gt; 3     C         1         3     4   1.429    1.389</span></span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a><span class="co">#&gt; 4     D         1         4     3   1.333    1.273</span></span>
+<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a><span class="co">#&gt; 5     E         1         4     6   1.000    0.962</span></span>
+<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="co">#&gt; 6     F         1         5     5   1.000    0.933</span></span>
+<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a><span class="co">#&gt; 7     G         1         6     2   1.000    0.833</span></span></code></pre></div>
+</div>
+<div id="hospital-example-two-inputs-two-outputs" class="section level2">
+<h2>Hospital Example: Two Inputs, Two Outputs</h2>
+<p>A realistic example using hospital data:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Load hospital data</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">data</span>(CST22)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">head</span>(CST22)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;   HOSPITAL DOCTORS NURSES OUT_PATIENTS IN_PATIENTS</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; 1        A      20    151          100          90</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 2        B      19    131          150          50</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; 3        C      25    160          160          55</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; 4        D      27    168          180          72</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; 5        E      22    158           94          66</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; 6        F      55    255          230          90</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co"># Prepare matrices</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;DOCTORS&quot;</span>, <span class="st">&quot;NURSES&quot;</span>)])</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;OUT_PATIENTS&quot;</span>, <span class="st">&quot;IN_PATIENTS&quot;</span>)])</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co"># Run qDEA with 10% outliers allowed</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>result_hospital <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>                        <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>,</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>                        <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>                        <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co"># Create results table</span></span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>hospital_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>  <span class="at">Hospital =</span> CST22<span class="sc">$</span>HOSPITAL,</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>  <span class="at">Doctors =</span> CST22<span class="sc">$</span>DOCTORS,</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>  <span class="at">Nurses =</span> CST22<span class="sc">$</span>NURSES,</span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a>  <span class="at">Out_Patients =</span> CST22<span class="sc">$</span>OUT_PATIENTS,</span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a>  <span class="at">In_Patients =</span> CST22<span class="sc">$</span>IN_PATIENTS,</span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a>  <span class="at">Efficiency =</span> <span class="fu">round</span>(result_hospital<span class="sc">$</span>effvalsq, <span class="dv">3</span>)</span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>)</span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a></span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a><span class="fu">print</span>(hospital_results)</span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a><span class="co">#&gt;    Hospital Doctors Nurses Out_Patients In_Patients Efficiency</span></span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a><span class="co">#&gt; 1         A      20    151          100          90      1.423</span></span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a><span class="co">#&gt; 2         B      19    131          150          50      1.272</span></span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a><span class="co">#&gt; 3         C      25    160          160          55      1.000</span></span>
+<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a><span class="co">#&gt; 4         D      27    168          180          72      1.049</span></span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="co">#&gt; 5         E      22    158           94          66      0.956</span></span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a><span class="co">#&gt; 6         F      55    255          230          90      0.984</span></span>
+<span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a><span class="co">#&gt; 7         G      33    235          220          88      1.001</span></span>
+<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a><span class="co">#&gt; 8         H      31    206          152          80      0.814</span></span>
+<span id="cb6-44"><a href="#cb6-44" tabindex="-1"></a><span class="co">#&gt; 9         I      30    244          190         100      1.000</span></span>
+<span id="cb6-45"><a href="#cb6-45" tabindex="-1"></a><span class="co">#&gt; 10        J      50    268          250         100      1.060</span></span>
+<span id="cb6-46"><a href="#cb6-46" tabindex="-1"></a><span class="co">#&gt; 11        K      53    306          260         147         NA</span></span>
+<span id="cb6-47"><a href="#cb6-47" tabindex="-1"></a><span class="co">#&gt; 12        L      38    284          250         120      1.263</span></span>
+<span id="cb6-48"><a href="#cb6-48" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" tabindex="-1"></a><span class="co"># Identify efficient hospitals</span></span>
+<span id="cb6-50"><a href="#cb6-50" tabindex="-1"></a>efficient <span class="ot">&lt;-</span> hospital_results<span class="sc">$</span>Hospital[hospital_results<span class="sc">$</span>Efficiency <span class="sc">&gt;=</span> <span class="fl">0.99</span>]</span>
+<span id="cb6-51"><a href="#cb6-51" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Efficient hospitals:&quot;</span>, <span class="fu">paste</span>(efficient, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>))</span>
+<span id="cb6-52"><a href="#cb6-52" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-53"><a href="#cb6-53" tabindex="-1"></a><span class="co">#&gt; Efficient hospitals: A, B, C, D, G, I, J, NA, L</span></span></code></pre></div>
+</div>
+<div id="model-orientations" class="section level2">
+<h2>Model Orientations</h2>
+<p>The qDEA package supports multiple orientations:</p>
+<div id="input-orientation" class="section level3">
+<h3>Input Orientation</h3>
+<p>Minimize inputs while maintaining output levels:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>result_in <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Input-oriented efficiencies:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; Input-oriented efficiencies:</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">round</span>(result_in<span class="sc">$</span>effvalsq, <span class="dv">3</span>))</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt;  [1] 1.408 1.184 0.960 1.016 0.965 0.846 1.000 0.804 0.996 0.885 0.964 1.000</span></span></code></pre></div>
+</div>
+<div id="output-orientation" class="section level3">
+<h3>Output Orientation</h3>
+<p>Maximize outputs while maintaining input levels:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>result_out <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Output-oriented efficiencies:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; Output-oriented efficiencies:</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">round</span>(result_out<span class="sc">$</span>effvalsq, <span class="dv">3</span>))</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt;  [1] 0.710 0.844 1.042 0.984 1.036 1.181 1.000 1.243 1.004 1.131 1.038 1.000</span></span></code></pre></div>
+</div>
+<div id="graph-input-output-orientation" class="section level3">
+<h3>Graph (Input-Output) Orientation</h3>
+<p>Minimize inputs and maximize outputs simultaneously:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>result_graph <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;inout&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Graph-oriented distances:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; Graph-oriented distances:</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">round</span>(result_graph<span class="sc">$</span>distvalsq, <span class="dv">3</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt;  [1] -0.186 -0.179  0.040 -0.020  0.000  0.007  0.000  0.103  0.000 -0.023</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; [11] -0.184 -0.067</span></span></code></pre></div>
+</div>
+</div>
+<div id="returns-to-scale" class="section level2">
+<h2>Returns to Scale</h2>
+<p>Compare different returns to scale assumptions:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># Constant Returns to Scale (CRS)</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>result_crs <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co"># Variable Returns to Scale (VRS)</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>result_vrs_comp <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co"># Decreasing Returns to Scale (DRS)</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>result_drs <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;DRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co"># Increasing Returns to Scale (IRS)</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>result_irs <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;IRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co"># Compare results</span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a>rts_comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a>  <span class="at">Hospital =</span> CST22<span class="sc">$</span>HOSPITAL,</span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a>  <span class="at">CRS =</span> <span class="fu">round</span>(result_crs<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a>  <span class="at">VRS =</span> <span class="fu">round</span>(result_vrs_comp<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>  <span class="at">DRS =</span> <span class="fu">round</span>(result_drs<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>  <span class="at">IRS =</span> <span class="fu">round</span>(result_irs<span class="sc">$</span>effvalsq, <span class="dv">3</span>)</span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a>)</span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="fu">print</span>(rts_comparison)</span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a><span class="co">#&gt;    Hospital   CRS   VRS   DRS   IRS</span></span>
+<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a><span class="co">#&gt; 1         A 1.408 1.423 1.408 1.408</span></span>
+<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="co">#&gt; 2         B 1.184 1.272 1.184 1.184</span></span>
+<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a><span class="co">#&gt; 3         C 0.960 1.000 0.960 0.960</span></span>
+<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a><span class="co">#&gt; 4         D 1.016 1.049 1.049 1.049</span></span>
+<span id="cb10-36"><a href="#cb10-36" tabindex="-1"></a><span class="co">#&gt; 5         E 0.965 0.956 0.965 0.965</span></span>
+<span id="cb10-37"><a href="#cb10-37" tabindex="-1"></a><span class="co">#&gt; 6         F 0.846 0.984 0.984 0.984</span></span>
+<span id="cb10-38"><a href="#cb10-38" tabindex="-1"></a><span class="co">#&gt; 7         G 1.000 1.001 1.001 1.001</span></span>
+<span id="cb10-39"><a href="#cb10-39" tabindex="-1"></a><span class="co">#&gt; 8         H 0.804 0.814 0.814 0.814</span></span>
+<span id="cb10-40"><a href="#cb10-40" tabindex="-1"></a><span class="co">#&gt; 9         I 0.996 1.000 1.000 1.000</span></span>
+<span id="cb10-41"><a href="#cb10-41" tabindex="-1"></a><span class="co">#&gt; 10        J 0.885 1.060 1.060 1.060</span></span>
+<span id="cb10-42"><a href="#cb10-42" tabindex="-1"></a><span class="co">#&gt; 11        K 0.964    NA    NA    NA</span></span>
+<span id="cb10-43"><a href="#cb10-43" tabindex="-1"></a><span class="co">#&gt; 12        L 1.000 1.263 1.263 1.263</span></span></code></pre></div>
+<p>VRS efficiency is always ≥ CRS efficiency, as VRS is a less
+restrictive assumption.</p>
+</div>
+<div id="bootstrap-bias-correction" class="section level2">
+<h2>Bootstrap Bias Correction</h2>
+<p>Bootstrap methods can correct for bias in efficiency estimates:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Run qDEA with bootstrap (100 replications)</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="co"># Note: This takes longer to run</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>result_boot <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>                    <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>                    <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>                    <span class="at">qout =</span> <span class="fl">0.10</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>                    <span class="at">nboot =</span> <span class="dv">100</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>                    <span class="at">seedval =</span> <span class="dv">12345</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co"># Access bias-corrected estimates</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>bias_corrected <span class="ot">&lt;-</span> result_boot<span class="sc">$</span>BOOT_DATA<span class="sc">$</span>effvalsq.bc</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co"># Compare original and bias-corrected</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>comparison_boot <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>  <span class="at">Hospital =</span> CST22<span class="sc">$</span>HOSPITAL,</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>  <span class="at">Original =</span> <span class="fu">round</span>(result_boot<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>  <span class="at">Bias_Corrected =</span> <span class="fu">round</span>(bias_corrected, <span class="dv">3</span>),</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a>  <span class="at">Bias =</span> <span class="fu">round</span>(result_boot<span class="sc">$</span>effvalsq <span class="sc">-</span> bias_corrected, <span class="dv">3</span>)</span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a>)</span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="fu">print</span>(comparison_boot)</span></code></pre></div>
+</div>
+<div id="peer-identification" class="section level2">
+<h2>Peer Identification</h2>
+<p>Identify which units serve as benchmarks for inefficient units:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># Run qDEA to get peer information</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">data</span>(CST11)</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST11<span class="sc">$</span>EMPLOYEES)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST11<span class="sc">$</span>SALES_EJOR)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>result_peers <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>                     <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>                     <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>                     <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 8&quot;</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 8 of 8&quot;</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co"># Access peer information</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>peers <span class="ot">&lt;-</span> result_peers<span class="sc">$</span>PEER_DATA<span class="sc">$</span>PEERSq</span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="fu">print</span>(peers)</span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="co">#&gt;    dmu0 dmuz   z</span></span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a><span class="co">#&gt; 1     1    1 1.0</span></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a><span class="co">#&gt; 2     2    2 1.0</span></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="co">#&gt; 3     3    2 1.0</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="co">#&gt; 4     4    2 0.8</span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a><span class="co">#&gt; 5     4    8 0.2</span></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co">#&gt; 6     5    2 0.6</span></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a><span class="co">#&gt; 7     5    8 0.4</span></span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a><span class="co">#&gt; 8     6    2 0.6</span></span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a><span class="co">#&gt; 9     6    8 0.4</span></span>
+<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a><span class="co">#&gt; 10    7    2 0.4</span></span>
+<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a><span class="co">#&gt; 11    7    8 0.6</span></span>
+<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a><span class="co">#&gt; 12    8    8 1.0</span></span></code></pre></div>
+<p>The peers dataframe shows which efficient units (and with what
+weights) form the benchmark for each inefficient unit.</p>
+</div>
+<div id="projected-values" class="section level2">
+<h2>Projected Values</h2>
+<p>Calculate target input/output levels for inefficient units:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co"># Run with projection calculation</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>result_proj <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>                    <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>                    <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>                    <span class="at">qout =</span> <span class="fl">0.10</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                    <span class="at">getproject =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 8&quot;</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 8 of 8&quot;</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co"># Access projected values</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>X_target <span class="ot">&lt;-</span> result_proj<span class="sc">$</span>PROJ_DATA<span class="sc">$</span>X0HATq</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>Y_target <span class="ot">&lt;-</span> result_proj<span class="sc">$</span>PROJ_DATA<span class="sc">$</span>Y0HATq</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co"># Compare actual vs. target</span></span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>projection_comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>  <span class="at">Store =</span> CST11<span class="sc">$</span>STORE,</span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a>  <span class="at">Actual_Input =</span> X[,<span class="dv">1</span>],</span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a>  <span class="at">Target_Input =</span> <span class="fu">round</span>(X_target[,<span class="dv">1</span>], <span class="dv">1</span>),</span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a>  <span class="at">Actual_Output =</span> Y[,<span class="dv">1</span>],</span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a>  <span class="at">Target_Output =</span> <span class="fu">round</span>(Y_target[,<span class="dv">1</span>], <span class="dv">1</span>),</span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a>  <span class="at">Efficiency =</span> <span class="fu">round</span>(result_proj<span class="sc">$</span>effvalsq, <span class="dv">3</span>)</span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a>)</span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a></span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a><span class="fu">print</span>(projection_comparison)</span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a><span class="co">#&gt;   Store Actual_Input Target_Input Actual_Output Target_Output Efficiency</span></span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a><span class="co">#&gt; 1     A            2            2             1           1.0      1.000</span></span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a><span class="co">#&gt; 2     B            3            3             4           4.0      1.000</span></span>
+<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a><span class="co">#&gt; 3     C            3            3             2           4.0      2.000</span></span>
+<span id="cb13-29"><a href="#cb13-29" tabindex="-1"></a><span class="co">#&gt; 4     D            4            4             3           4.2      1.400</span></span>
+<span id="cb13-30"><a href="#cb13-30" tabindex="-1"></a><span class="co">#&gt; 5     E            5            5             4           4.4      1.100</span></span>
+<span id="cb13-31"><a href="#cb13-31" tabindex="-1"></a><span class="co">#&gt; 6     F            5            5             2           4.4      2.200</span></span>
+<span id="cb13-32"><a href="#cb13-32" tabindex="-1"></a><span class="co">#&gt; 7     G            6            6             3           4.6      1.533</span></span>
+<span id="cb13-33"><a href="#cb13-33" tabindex="-1"></a><span class="co">#&gt; 8     H            8            8             5           5.0      1.000</span></span></code></pre></div>
+</div>
+<div id="iterative-qdea" class="section level2">
+<h2>Iterative qDEA</h2>
+<p>For more precise qDEA estimates, use iterative refinement:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="co"># Run with multiple iterations</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>result_iter <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>                    <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>                    <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>                    <span class="at">qout =</span> <span class="fl">0.15</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>                    <span class="at">nqiter =</span> <span class="dv">5</span>)  <span class="co"># Allow up to 5 iterations</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 8&quot;</span></span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 8 of 8&quot;</span></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co"># Check number of iterations used</span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Iterations completed:&quot;</span>, result_iter<span class="sc">$</span>LP_DATA<span class="sc">$</span>qiter, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a><span class="co">#&gt; Iterations completed: 1 1 1 1 1 1 1 1</span></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a></span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="co"># Check actual proportion of outliers</span></span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Actual outlier proportion:&quot;</span>, <span class="fu">round</span>(result_iter<span class="sc">$</span>LP_DATA<span class="sc">$</span>qhat, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a><span class="co">#&gt; Actual outlier proportion: 0.125 0.125 0.125 0.125 0.125 0.125 0.125 0.125</span></span></code></pre></div>
+<p>The algorithm iteratively adjusts the frontier until the proportion
+of outliers converges to the specified qout value.</p>
+</div>
+<div id="practical-tips" class="section level2">
+<h2>Practical Tips</h2>
+<div id="choosing-the-outlier-proportion-qout" class="section level3">
+<h3>Choosing the Outlier Proportion (qout)</h3>
+<ul>
+<li><strong>qout = 0</strong>: Standard DEA (no outliers allowed)</li>
+<li><strong>qout = 1/n</strong>: Allow one outlier (good starting
+point)</li>
+<li><strong>qout = 0.05-0.10</strong>: Common range for robust
+estimation</li>
+<li><strong>qout = 0.20-0.25</strong>: More permissive (use with
+caution)</li>
+</ul>
+<p>Higher qout values make the frontier more robust but may be too
+permissive.</p>
+</div>
+<div id="choosing-orientation" class="section level3">
+<h3>Choosing Orientation</h3>
+<ul>
+<li><strong>Input-oriented</strong>: When managers control inputs but
+not outputs (e.g., production)</li>
+<li><strong>Output-oriented</strong>: When managers control outputs but
+not inputs (e.g., sales)</li>
+<li><strong>Graph (inout)</strong>: When both inputs and outputs can be
+adjusted</li>
+<li><strong>Directional distance</strong>: When you want to specify
+exact directions for improvement</li>
+</ul>
+</div>
+<div id="choosing-returns-to-scale" class="section level3">
+<h3>Choosing Returns to Scale</h3>
+<ul>
+<li><strong>CRS</strong>: Appropriate when all units operate at optimal
+scale</li>
+<li><strong>VRS</strong>: Most flexible, appropriate when scale effects
+vary</li>
+<li><strong>DRS</strong>: When larger units tend to be less
+efficient</li>
+<li><strong>IRS</strong>: When larger units tend to be more
+efficient</li>
+</ul>
+<p>When in doubt, start with VRS as it’s the most general
+assumption.</p>
+</div>
+<div id="bootstrap-guidelines" class="section level3">
+<h3>Bootstrap Guidelines</h3>
+<ul>
+<li>Use <strong>nboot ≥ 100</strong> for preliminary analysis</li>
+<li>Use <strong>nboot ≥ 1000</strong> for publication-quality
+results</li>
+<li>Bootstrap is computationally intensive for large datasets</li>
+<li>Set <strong>seedval</strong> for reproducible results</li>
+</ul>
+</div>
+</div>
+<div id="understanding-the-output" class="section level2">
+<h2>Understanding the Output</h2>
+<p>The main function <code>qDEA()</code> returns a list with several
+components:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;out&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;CRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co"># Main efficiency scores</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>result<span class="sc">$</span>effvals    <span class="co"># DEA efficiency scores</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>result<span class="sc">$</span>effvalsq   <span class="co"># qDEA efficiency scores</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>result<span class="sc">$</span>distvals   <span class="co"># DEA distance measures</span></span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>result<span class="sc">$</span>distvalsq  <span class="co"># qDEA distance measures</span></span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a><span class="co"># Input data (for reference)</span></span>
+<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a>result<span class="sc">$</span>INPUT_DATA</span>
+<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a></span>
+<span id="cb15-12"><a href="#cb15-12" tabindex="-1"></a><span class="co"># Bootstrap data (if nboot &gt; 0)</span></span>
+<span id="cb15-13"><a href="#cb15-13" tabindex="-1"></a>result<span class="sc">$</span>BOOT_DATA</span>
+<span id="cb15-14"><a href="#cb15-14" tabindex="-1"></a></span>
+<span id="cb15-15"><a href="#cb15-15" tabindex="-1"></a><span class="co"># Peer information</span></span>
+<span id="cb15-16"><a href="#cb15-16" tabindex="-1"></a>result<span class="sc">$</span>PEER_DATA</span>
+<span id="cb15-17"><a href="#cb15-17" tabindex="-1"></a></span>
+<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a><span class="co"># Projected values (if getproject = TRUE)</span></span>
+<span id="cb15-19"><a href="#cb15-19" tabindex="-1"></a>result<span class="sc">$</span>PROJ_DATA</span>
+<span id="cb15-20"><a href="#cb15-20" tabindex="-1"></a></span>
+<span id="cb15-21"><a href="#cb15-21" tabindex="-1"></a><span class="co"># LP solver information</span></span>
+<span id="cb15-22"><a href="#cb15-22" tabindex="-1"></a>result<span class="sc">$</span>LP_DATA</span></code></pre></div>
+</div>
+<div id="advanced-example-complete-analysis" class="section level2">
+<h2>Advanced Example: Complete Analysis</h2>
+<p>Here’s a complete analysis workflow:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="co"># Load data</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">data</span>(CST22)</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="co"># Prepare data</span></span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;DOCTORS&quot;</span>, <span class="st">&quot;NURSES&quot;</span>)])</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;OUT_PATIENTS&quot;</span>, <span class="st">&quot;IN_PATIENTS&quot;</span>)])</span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co"># Run comprehensive analysis</span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a>result_complete <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(</span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a>  <span class="at">X =</span> X, </span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a>  <span class="at">Y =</span> Y,</span>
+<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a>  <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>,</span>
+<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a>  <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>,</span>
+<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a>  <span class="at">qout =</span> <span class="fl">0.10</span>,</span>
+<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a>  <span class="at">nqiter =</span> <span class="dv">3</span>,</span>
+<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a>  <span class="at">getproject =</span> <span class="cn">TRUE</span></span>
+<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a>)</span>
+<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb16-19"><a href="#cb16-19" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb16-20"><a href="#cb16-20" tabindex="-1"></a></span>
+<span id="cb16-21"><a href="#cb16-21" tabindex="-1"></a><span class="co"># Create comprehensive results table</span></span>
+<span id="cb16-22"><a href="#cb16-22" tabindex="-1"></a>complete_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb16-23"><a href="#cb16-23" tabindex="-1"></a>  <span class="at">Hospital =</span> CST22<span class="sc">$</span>HOSPITAL,</span>
+<span id="cb16-24"><a href="#cb16-24" tabindex="-1"></a>  <span class="at">Doctors =</span> CST22<span class="sc">$</span>DOCTORS,</span>
+<span id="cb16-25"><a href="#cb16-25" tabindex="-1"></a>  <span class="at">Nurses =</span> CST22<span class="sc">$</span>NURSES,</span>
+<span id="cb16-26"><a href="#cb16-26" tabindex="-1"></a>  <span class="at">Out_Patients =</span> CST22<span class="sc">$</span>OUT_PATIENTS,</span>
+<span id="cb16-27"><a href="#cb16-27" tabindex="-1"></a>  <span class="at">In_Patients =</span> CST22<span class="sc">$</span>IN_PATIENTS,</span>
+<span id="cb16-28"><a href="#cb16-28" tabindex="-1"></a>  <span class="at">DEA_Eff =</span> <span class="fu">round</span>(result_complete<span class="sc">$</span>effvals, <span class="dv">3</span>),</span>
+<span id="cb16-29"><a href="#cb16-29" tabindex="-1"></a>  <span class="at">qDEA_Eff =</span> <span class="fu">round</span>(result_complete<span class="sc">$</span>effvalsq, <span class="dv">3</span>),</span>
+<span id="cb16-30"><a href="#cb16-30" tabindex="-1"></a>  <span class="at">Target_Doctors =</span> <span class="fu">round</span>(result_complete<span class="sc">$</span>PROJ_DATA<span class="sc">$</span>X0HATq[,<span class="dv">1</span>], <span class="dv">1</span>),</span>
+<span id="cb16-31"><a href="#cb16-31" tabindex="-1"></a>  <span class="at">Target_Nurses =</span> <span class="fu">round</span>(result_complete<span class="sc">$</span>PROJ_DATA<span class="sc">$</span>X0HATq[,<span class="dv">2</span>], <span class="dv">1</span>)</span>
+<span id="cb16-32"><a href="#cb16-32" tabindex="-1"></a>)</span>
+<span id="cb16-33"><a href="#cb16-33" tabindex="-1"></a></span>
+<span id="cb16-34"><a href="#cb16-34" tabindex="-1"></a><span class="fu">print</span>(complete_results)</span>
+<span id="cb16-35"><a href="#cb16-35" tabindex="-1"></a><span class="co">#&gt;    Hospital Doctors Nurses Out_Patients In_Patients DEA_Eff qDEA_Eff</span></span>
+<span id="cb16-36"><a href="#cb16-36" tabindex="-1"></a><span class="co">#&gt; 1         A      20    151          100          90   1.000    1.423</span></span>
+<span id="cb16-37"><a href="#cb16-37" tabindex="-1"></a><span class="co">#&gt; 2         B      19    131          150          50   1.000    1.272</span></span>
+<span id="cb16-38"><a href="#cb16-38" tabindex="-1"></a><span class="co">#&gt; 3         C      25    160          160          55   0.896    1.000</span></span>
+<span id="cb16-39"><a href="#cb16-39" tabindex="-1"></a><span class="co">#&gt; 4         D      27    168          180          72   1.000    1.049</span></span>
+<span id="cb16-40"><a href="#cb16-40" tabindex="-1"></a><span class="co">#&gt; 5         E      22    158           94          66   0.882    0.956</span></span>
+<span id="cb16-41"><a href="#cb16-41" tabindex="-1"></a><span class="co">#&gt; 6         F      55    255          230          90   0.939    0.984</span></span>
+<span id="cb16-42"><a href="#cb16-42" tabindex="-1"></a><span class="co">#&gt; 7         G      33    235          220          88   1.000    1.001</span></span>
+<span id="cb16-43"><a href="#cb16-43" tabindex="-1"></a><span class="co">#&gt; 8         H      31    206          152          80   0.799    0.814</span></span>
+<span id="cb16-44"><a href="#cb16-44" tabindex="-1"></a><span class="co">#&gt; 9         I      30    244          190         100   0.989    1.000</span></span>
+<span id="cb16-45"><a href="#cb16-45" tabindex="-1"></a><span class="co">#&gt; 10        J      50    268          250         100   1.000    1.060</span></span>
+<span id="cb16-46"><a href="#cb16-46" tabindex="-1"></a><span class="co">#&gt; 11        K      53    306          260         147   1.000       NA</span></span>
+<span id="cb16-47"><a href="#cb16-47" tabindex="-1"></a><span class="co">#&gt; 12        L      38    284          250         120   1.000    1.263</span></span>
+<span id="cb16-48"><a href="#cb16-48" tabindex="-1"></a><span class="co">#&gt;    Target_Doctors Target_Nurses</span></span>
+<span id="cb16-49"><a href="#cb16-49" tabindex="-1"></a><span class="co">#&gt; 1            28.5         214.8</span></span>
+<span id="cb16-50"><a href="#cb16-50" tabindex="-1"></a><span class="co">#&gt; 2            24.2         166.6</span></span>
+<span id="cb16-51"><a href="#cb16-51" tabindex="-1"></a><span class="co">#&gt; 3            25.0         160.0</span></span>
+<span id="cb16-52"><a href="#cb16-52" tabindex="-1"></a><span class="co">#&gt; 4            28.3         176.2</span></span>
+<span id="cb16-53"><a href="#cb16-53" tabindex="-1"></a><span class="co">#&gt; 5            21.0         151.0</span></span>
+<span id="cb16-54"><a href="#cb16-54" tabindex="-1"></a><span class="co">#&gt; 6            54.1         250.9</span></span>
+<span id="cb16-55"><a href="#cb16-55" tabindex="-1"></a><span class="co">#&gt; 7            33.0         235.3</span></span>
+<span id="cb16-56"><a href="#cb16-56" tabindex="-1"></a><span class="co">#&gt; 8            25.2         167.6</span></span>
+<span id="cb16-57"><a href="#cb16-57" tabindex="-1"></a><span class="co">#&gt; 9            30.0         244.0</span></span>
+<span id="cb16-58"><a href="#cb16-58" tabindex="-1"></a><span class="co">#&gt; 10           53.0         284.0</span></span>
+<span id="cb16-59"><a href="#cb16-59" tabindex="-1"></a><span class="co">#&gt; 11             NA            NA</span></span>
+<span id="cb16-60"><a href="#cb16-60" tabindex="-1"></a><span class="co">#&gt; 12           48.0         358.7</span></span>
+<span id="cb16-61"><a href="#cb16-61" tabindex="-1"></a></span>
+<span id="cb16-62"><a href="#cb16-62" tabindex="-1"></a><span class="co"># Summary statistics</span></span>
+<span id="cb16-63"><a href="#cb16-63" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">=== Summary Statistics ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-64"><a href="#cb16-64" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-65"><a href="#cb16-65" tabindex="-1"></a><span class="co">#&gt; === Summary Statistics ===</span></span>
+<span id="cb16-66"><a href="#cb16-66" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Mean DEA efficiency:&quot;</span>, <span class="fu">round</span>(<span class="fu">mean</span>(result_complete<span class="sc">$</span>effvals), <span class="dv">3</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-67"><a href="#cb16-67" tabindex="-1"></a><span class="co">#&gt; Mean DEA efficiency: 0.959</span></span>
+<span id="cb16-68"><a href="#cb16-68" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Mean qDEA efficiency:&quot;</span>, <span class="fu">round</span>(<span class="fu">mean</span>(result_complete<span class="sc">$</span>effvalsq), <span class="dv">3</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-69"><a href="#cb16-69" tabindex="-1"></a><span class="co">#&gt; Mean qDEA efficiency: NA</span></span>
+<span id="cb16-70"><a href="#cb16-70" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Efficient units (qDEA ≥ 0.99):&quot;</span>, </span>
+<span id="cb16-71"><a href="#cb16-71" tabindex="-1"></a>    <span class="fu">sum</span>(result_complete<span class="sc">$</span>effvalsq <span class="sc">&gt;=</span> <span class="fl">0.99</span>), <span class="st">&quot;out of&quot;</span>, <span class="fu">nrow</span>(X), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-72"><a href="#cb16-72" tabindex="-1"></a><span class="co">#&gt; Efficient units (qDEA ≥ 0.99): NA out of 12</span></span>
+<span id="cb16-73"><a href="#cb16-73" tabindex="-1"></a></span>
+<span id="cb16-74"><a href="#cb16-74" tabindex="-1"></a><span class="co"># Potential input reductions</span></span>
+<span id="cb16-75"><a href="#cb16-75" tabindex="-1"></a>input_savings <span class="ot">&lt;-</span> <span class="fu">cbind</span>(</span>
+<span id="cb16-76"><a href="#cb16-76" tabindex="-1"></a>  X <span class="sc">-</span> result_complete<span class="sc">$</span>PROJ_DATA<span class="sc">$</span>X0HATq</span>
+<span id="cb16-77"><a href="#cb16-77" tabindex="-1"></a>)</span>
+<span id="cb16-78"><a href="#cb16-78" tabindex="-1"></a><span class="fu">colnames</span>(input_savings) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Doctor_Savings&quot;</span>, <span class="st">&quot;Nurse_Savings&quot;</span>)</span>
+<span id="cb16-79"><a href="#cb16-79" tabindex="-1"></a></span>
+<span id="cb16-80"><a href="#cb16-80" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Total potential input reductions:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-81"><a href="#cb16-81" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-82"><a href="#cb16-82" tabindex="-1"></a><span class="co">#&gt; Total potential input reductions:</span></span>
+<span id="cb16-83"><a href="#cb16-83" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Doctors:&quot;</span>, <span class="fu">round</span>(<span class="fu">sum</span>(input_savings[,<span class="dv">1</span>]), <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-84"><a href="#cb16-84" tabindex="-1"></a><span class="co">#&gt; Doctors: NA</span></span>
+<span id="cb16-85"><a href="#cb16-85" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Nurses:&quot;</span>, <span class="fu">round</span>(<span class="fu">sum</span>(input_savings[,<span class="dv">2</span>]), <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb16-86"><a href="#cb16-86" tabindex="-1"></a><span class="co">#&gt; Nurses: NA</span></span></code></pre></div>
+</div>
+<div id="visualization" class="section level2">
+<h2>Visualization</h2>
+<p>Here’s how to visualize efficiency scores:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="co"># Create efficiency comparison plot</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">data</span>(CST22)</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;DOCTORS&quot;</span>, <span class="st">&quot;NURSES&quot;</span>)])</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>Y <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(CST22[, <span class="fu">c</span>(<span class="st">&quot;OUT_PATIENTS&quot;</span>, <span class="st">&quot;IN_PATIENTS&quot;</span>)])</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a></span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>result_viz <span class="ot">&lt;-</span> <span class="fu">qDEA</span>(<span class="at">X =</span> X, <span class="at">Y =</span> Y, <span class="at">orient =</span> <span class="st">&quot;in&quot;</span>, <span class="at">RTS =</span> <span class="st">&quot;VRS&quot;</span>, <span class="at">qout =</span> <span class="fl">0.10</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 1 of 12&quot;</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot; on dmu 12 of 12&quot;</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a></span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="co"># Prepare data for plotting</span></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>plot_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>  <span class="at">Hospital =</span> CST22<span class="sc">$</span>HOSPITAL,</span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>  <span class="at">DEA =</span> result_viz<span class="sc">$</span>effvals,</span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>  <span class="at">qDEA =</span> result_viz<span class="sc">$</span>effvalsq</span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>)</span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a></span>
+<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="co"># Simple bar plot</span></span>
+<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a><span class="fu">barplot</span>(</span>
+<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a>  <span class="fu">t</span>(<span class="fu">as.matrix</span>(plot_data[, <span class="fu">c</span>(<span class="st">&quot;DEA&quot;</span>, <span class="st">&quot;qDEA&quot;</span>)])),</span>
+<span id="cb17-20"><a href="#cb17-20" tabindex="-1"></a>  <span class="at">beside =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb17-21"><a href="#cb17-21" tabindex="-1"></a>  <span class="at">names.arg =</span> plot_data<span class="sc">$</span>Hospital,</span>
+<span id="cb17-22"><a href="#cb17-22" tabindex="-1"></a>  <span class="at">col =</span> <span class="fu">c</span>(<span class="st">&quot;skyblue&quot;</span>, <span class="st">&quot;coral&quot;</span>),</span>
+<span id="cb17-23"><a href="#cb17-23" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Hospital Efficiency: DEA vs qDEA&quot;</span>,</span>
+<span id="cb17-24"><a href="#cb17-24" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Efficiency Score&quot;</span>,</span>
+<span id="cb17-25"><a href="#cb17-25" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Hospital&quot;</span>,</span>
+<span id="cb17-26"><a href="#cb17-26" tabindex="-1"></a>  <span class="at">legend.text =</span> <span class="fu">c</span>(<span class="st">&quot;DEA&quot;</span>, <span class="st">&quot;qDEA&quot;</span>),</span>
+<span id="cb17-27"><a href="#cb17-27" tabindex="-1"></a>  <span class="at">args.legend =</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="st">&quot;topright&quot;</span>)</span>
+<span id="cb17-28"><a href="#cb17-28" tabindex="-1"></a>)</span>
+<span id="cb17-29"><a href="#cb17-29" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">1</span>, <span class="at">lty =</span> <span class="dv">2</span>, <span class="at">col =</span> <span class="st">&quot;red&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+</div>
+<div id="common-issues-and-solutions" class="section level2">
+<h2>Common Issues and Solutions</h2>
+<div id="issue-all-efficiency-scores-equal-1" class="section level3">
+<h3>Issue: All efficiency scores equal 1</h3>
+<p><strong>Cause</strong>: Dataset may be too small or all units are on
+the frontier.</p>
+<p><strong>Solution</strong>: Try a larger dataset or verify data
+quality.</p>
+</div>
+<div id="issue-some-efficiency-scores-are-very-low" class="section level3">
+<h3>Issue: Some efficiency scores are very low</h3>
+<p><strong>Cause</strong>: Possible outliers or data quality issues.</p>
+<p><strong>Solution</strong>: - Increase qout to allow more outliers -
+Verify data for errors - Consider whether VRS is more appropriate than
+CRS</p>
+</div>
+<div id="issue-bootstrap-takes-too-long" class="section level3">
+<h3>Issue: Bootstrap takes too long</h3>
+<p><strong>Cause</strong>: Large dataset or too many bootstrap
+replications.</p>
+<p><strong>Solution</strong>: - Start with fewer replications (nboot =
+100) - Process a subset of units using dmulist parameter - Run on a more
+powerful computer</p>
+</div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Cooper, W.W., Seiford, L.M., and Tone, K. (2006). <em>Introduction to
+Data Envelopment Analysis and Its Uses</em>. Springer, New York.</p>
+<p>Atwood, J., and Shaik, S. (2020). Theory and Statistical Properties
+of Quantile Data Envelopment Analysis. <em>European Journal of
+Operational Research</em>, 286:649-661. <a href="https://doi.org/10.1016/j.ejor.2020.03.054" class="uri">https://doi.org/10.1016/j.ejor.2020.03.054</a></p>
+<p>Atwood, J., and Shaik, S. (2018). Quantile DEA: Estimating qDEA-alpha
+Efficiency Estimates with Conventional Linear Programming. In
+<em>Productivity and Inequality</em>. Springer Press. <a href="https://doi.org/10.1007/978-3-319-68678-3_4" class="uri">https://doi.org/10.1007/978-3-319-68678-3_4</a></p>
+<p>Simar, L., and Wilson, P.W. (2011). Two-stage DEA: caveat emptor.
+<em>Journal of Productivity Analysis</em>, 36:205-218.</p>
+</div>
+<div id="getting-help" class="section level2">
+<h2>Getting Help</h2>
+<p>For questions or issues with the qDEA package:</p>
+<ul>
+<li>Email: <a href="mailto:jatwood@montana.edu" class="email">jatwood@montana.edu</a></li>
+<li>Report bugs or request features via your package repository</li>
+</ul>
+</div>
+<div id="session-information" class="section level2">
+<h2>Session Information</h2>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="co">#&gt; R version 4.5.2 (2025-10-31 ucrt)</span></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="co">#&gt; Platform: x86_64-w64-mingw32/x64</span></span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="co">#&gt; Running under: Windows 11 x64 (build 26200)</span></span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; Matrix products: default</span></span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="co">#&gt;   LAPACK version 3.12.0</span></span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt; locale:</span></span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a><span class="co">#&gt; [1] LC_COLLATE=C                          </span></span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a><span class="co">#&gt; [2] LC_CTYPE=English_United States.utf8   </span></span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a><span class="co">#&gt; [3] LC_MONETARY=English_United States.utf8</span></span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a><span class="co">#&gt; [4] LC_NUMERIC=C                          </span></span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a><span class="co">#&gt; [5] LC_TIME=English_United States.utf8    </span></span>
+<span id="cb18-15"><a href="#cb18-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a><span class="co">#&gt; time zone: America/Denver</span></span>
+<span id="cb18-17"><a href="#cb18-17" tabindex="-1"></a><span class="co">#&gt; tzcode source: internal</span></span>
+<span id="cb18-18"><a href="#cb18-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-19"><a href="#cb18-19" tabindex="-1"></a><span class="co">#&gt; attached base packages:</span></span>
+<span id="cb18-20"><a href="#cb18-20" tabindex="-1"></a><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
+<span id="cb18-21"><a href="#cb18-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-22"><a href="#cb18-22" tabindex="-1"></a><span class="co">#&gt; other attached packages:</span></span>
+<span id="cb18-23"><a href="#cb18-23" tabindex="-1"></a><span class="co">#&gt; [1] qDEA_1.0.0</span></span>
+<span id="cb18-24"><a href="#cb18-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-25"><a href="#cb18-25" tabindex="-1"></a><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
+<span id="cb18-26"><a href="#cb18-26" tabindex="-1"></a><span class="co">#&gt;  [1] vctrs_0.7.1       cli_3.6.5         knitr_1.51        rlang_1.1.7      </span></span>
+<span id="cb18-27"><a href="#cb18-27" tabindex="-1"></a><span class="co">#&gt;  [5] xfun_0.56         otel_0.2.0        highs_1.12.0-3    generics_0.1.4   </span></span>
+<span id="cb18-28"><a href="#cb18-28" tabindex="-1"></a><span class="co">#&gt;  [9] jsonlite_2.0.0    glue_1.8.0        backports_1.5.0   htmltools_0.5.9  </span></span>
+<span id="cb18-29"><a href="#cb18-29" tabindex="-1"></a><span class="co">#&gt; [13] sass_0.4.10       rmarkdown_2.30    grid_4.5.2        tibble_3.3.1     </span></span>
+<span id="cb18-30"><a href="#cb18-30" tabindex="-1"></a><span class="co">#&gt; [17] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>
+<span id="cb18-31"><a href="#cb18-31" tabindex="-1"></a><span class="co">#&gt; [21] lifecycle_1.0.5   compiler_4.5.2    dplyr_1.2.0       pkgconfig_2.0.3  </span></span>
+<span id="cb18-32"><a href="#cb18-32" tabindex="-1"></a><span class="co">#&gt; [25] Rcpp_1.1.1        rstudioapi_0.18.0 lattice_0.22-9    digest_0.6.39    </span></span>
+<span id="cb18-33"><a href="#cb18-33" tabindex="-1"></a><span class="co">#&gt; [29] R6_2.6.1          tidyselect_1.2.1  pillar_1.11.1     magrittr_2.0.4   </span></span>
+<span id="cb18-34"><a href="#cb18-34" tabindex="-1"></a><span class="co">#&gt; [33] bslib_0.10.0      checkmate_2.3.4   Matrix_1.7-4      tools_4.5.2      </span></span>
+<span id="cb18-35"><a href="#cb18-35" tabindex="-1"></a><span class="co">#&gt; [37] cachem_1.1.0</span></span></code></pre></div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
